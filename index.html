@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sagamihara Moment & Consumer Shift Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background-color: #FAF7F2;
+    color: #4A4036;
+    overflow-x: hidden;
+}
+.chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    height: 300px;
+    max-height: 400px;
+}
+@media (min-width: 768px) {
+    .chart-container {
+        height: 380px;
+    }
+}
+.glass-panel {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+}
+.tab-active {
+    border-bottom: 3px solid #D97757;
+    color: #D97757;
+    font-weight: 700;
+}
+.moment-btn {
+    transition: all 0.3s ease;
+}
+.moment-active {
+    background-color: #D97757;
+    color: white;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(217, 119, 87, 0.3);
+}
+.hidden-section {
+    display: none;
+}
+</style>
+</head>
+<body class="antialiased">
+
+<!-- Chosen Palette: Warm Neutrals & Calm Harmony (Background: #FAF7F2, Text: #4A4036, Accents: #D97757, #7895A2, #E0CBA8) -->
+<!-- Application Structure Plan: The SPA uses a tabbed dashboard structure to break down complex narrative into digestible, task-oriented views. Tab 1 focuses on macro consumer psychology (Budget shift). Tab 2 allows interactive exploration of micro-level local events (Sagamihara Moments), enabling the user to see how specific events drive search behavior. Tab 3 synthesizes this into an actionable process for store owners. This structure prevents cognitive overload and encourages active exploration of the correlation between seasonal events and consumer intent. -->
+<!-- Visualization & Content Choices: 
+1. Consumer Shift -> Goal: Compare -> Visualization: Interactive Bar Chart. Interaction: Toggle between 'Last Year' and 'This Year' to clearly show the budget shift. Library: Chart.js (NO SVG).
+2. Sagamihara Moments -> Goal: Change/Explore -> Visualization: Interactive Timeline selector tied to a Line Chart. Interaction: Clicking a timeline event updates the search trend chart below. Justification: Shows the "rising water level" concept interactively per event. Library: HTML/CSS + Chart.js (NO SVG/Mermaid).
+3. Actionable Process -> Goal: Organize -> Visualization: Step-by-step layout with Unicode icons. Library: HTML/CSS/Tailwind (NO SVG/Mermaid). -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<header class="bg-[#E0CBA8] py-12 px-6 shadow-sm">
+    <div class="max-w-5xl mx-auto text-center">
+        <h1 class="text-3xl md:text-5xl font-black mb-4 tracking-tight text-[#4A4036]">Sagamihara Moment Dashboard</h1>
+        <p class="text-lg md:text-xl font-medium text-[#6B5D4E] max-w-2xl mx-auto">静かに水位が上がるように変化する、街の鼓動と「安近短」消費心理の可視化と最適解</p>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-8">
+    
+    <nav class="flex justify-center border-b border-[#D5C6B1] mb-8">
+        <button id="tab-btn-macro" class="px-6 py-3 text-lg text-[#8C7A6B] tab-active hover:text-[#D97757] transition-colors" onclick="switchTab('macro')">1. 消費心理のシフト</button>
+        <button id="tab-btn-micro" class="px-6 py-3 text-lg text-[#8C7A6B] hover:text-[#D97757] transition-colors" onclick="switchTab('micro')">2. 街のモーメント探索</button>
+        <button id="tab-btn-action" class="px-6 py-3 text-lg text-[#8C7A6B] hover:text-[#D97757] transition-colors" onclick="switchTab('action')">3. 次の一手</button>
+    </nav>
+
+    <section id="section-macro" class="glass-panel p-6 md:p-10 mb-12">
+        <div class="mb-8 border-b border-gray-200 pb-6">
+            <h2 class="text-2xl font-bold mb-3 flex items-center"><span class="text-3xl mr-2">&#128202;</span> 慎重な消費者の「安近短」シフト</h2>
+            <p class="text-lg leading-relaxed">物価高を背景に、消費者は遠出を控え、近隣コミュニティでの体験に価値を見出しています。「せっかくの出費で失敗したくない」という心理が働き、限られた予算の配分が大きく変化しています。下のグラフは、休日の予算配分がいかに身近な体験（飲食や持ち帰り）へシフトしているかを示しています。ボタンで昨年のデータと比較してみてください。</p>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center justify-between mb-6">
+            <div class="mb-4 md:mb-0">
+                <span class="text-sm font-bold bg-[#E0CBA8] text-[#4A4036] px-3 py-1 rounded-full">インタラクティブ・データ</span>
+                <p class="mt-2 text-sm text-[#6B5D4E]">休日1日あたりの予算配分比率</p>
+            </div>
+            <button id="toggle-budget-btn" class="bg-[#7895A2] hover:bg-[#5b7c8d] text-white font-bold py-2 px-6 rounded-lg shadow-md transition-colors">
+                昨年のデータと比較する
+            </button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="budgetChart"></canvas>
+        </div>
+    </section>
+
+    <section id="section-micro" class="hidden-section glass-panel p-6 md:p-10 mb-12">
+        <div class="mb-8 border-b border-gray-200 pb-6">
+            <h2 class="text-2xl font-bold mb-3 flex items-center"><span class="text-3xl mr-2">&#128197;</span> 相模原モーメント：点ではなく「線」で捉える</h2>
+            <p class="text-lg leading-relaxed">地域の人々の関心事は、イベント当日に急に生まれるわけではありません。大凧まつりや花火大会の数週間前から、「今週末はどう過ごそうか」「周辺で何を食べようか」と模索する検索の波が、ゆっくりと水位を上げるように増えていきます。下のタイムラインから相模原の季節行事を選択し、その検索トレンドの「水位の上昇」を確認してください。</p>
+        </div>
+
+        <div class="mb-8">
+            <h3 class="text-lg font-bold mb-4 text-center">季節行事を選択（タップ/クリックで切り替え）</h3>
+            <div class="flex flex-wrap justify-center gap-3 md:gap-6">
+                <button onclick="selectMoment('sakura')" id="btn-sakura" class="moment-btn moment-active bg-white border border-[#D5C6B1] rounded-xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-2xl mb-1">&#127800;</span>
+                    <span class="text-sm font-bold">さくら通り</span>
+                    <span class="text-xs opacity-75">4月上旬</span>
+                </button>
+                <button onclick="selectMoment('kite')" id="btn-kite" class="moment-btn bg-white border border-[#D5C6B1] text-[#4A4036] rounded-xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-2xl mb-1">&#128696;</span>
+                    <span class="text-sm font-bold">大凧まつり</span>
+                    <span class="text-xs opacity-75">5月GW</span>
+                </button>
+                <button onclick="selectMoment('rose')" id="btn-rose" class="moment-btn bg-white border border-[#D5C6B1] text-[#4A4036] rounded-xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-2xl mb-1">&#127801;</span>
+                    <span class="text-sm font-bold">北公園バラ</span>
+                    <span class="text-xs opacity-75">5月下旬</span>
+                </button>
+                <button onclick="selectMoment('hydrangea')" id="btn-hydrangea" class="moment-btn bg-white border border-[#D5C6B1] text-[#4A4036] rounded-xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-2xl mb-1">&#127804;</span>
+                    <span class="text-sm font-bold">アジサイ</span>
+                    <span class="text-xs opacity-75">6月中旬</span>
+                </button>
+                <button onclick="selectMoment('firework')" id="btn-firework" class="moment-btn bg-white border border-[#D5C6B1] text-[#4A4036] rounded-xl px-4 py-3 flex flex-col items-center min-w-[100px]">
+                    <span class="text-2xl mb-1">&#127878;</span>
+                    <span class="text-sm font-bold">納涼花火</span>
+                    <span class="text-xs opacity-75">8月下旬</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-[#FAF7F2] p-6 rounded-xl border border-[#E0CBA8]">
+            <div class="mb-4">
+                <h3 id="trend-title" class="text-xl font-bold text-[#D97757]">市役所さくら通り周辺の検索トレンド</h3>
+                <p id="trend-desc" class="text-sm text-[#6B5D4E] mt-1">イベント当日の約3週間前から「場所・駐車場」の検索が始まり、直前には「周辺のランチ・カフェ・持ち帰り」など、具体的な消費行動を伴う検索へと質が変化します。</p>
+            </div>
+            <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section id="section-action" class="hidden-section glass-panel p-6 md:p-10 mb-12">
+        <div class="mb-8 border-b border-gray-200 pb-6">
+            <h2 class="text-2xl font-bold mb-3 flex items-center"><span class="text-3xl mr-2">&#128161;</span> 地域コミュニティの最適解：先回りする準備</h2>
+            <p class="text-lg leading-relaxed">街のリズムを読み解き、慎重な消費者の心に寄り添うこと。予測された「水位の上昇」に合わせて、店舗オーナーが明日から現場で実践できる具体的な準備プロセスを提示します。各ステップを確認してください。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-[#E0CBA8] hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-[#7895A2] text-white flex items-center justify-center text-2xl mb-4 font-bold">1</div>
+                <h3 class="text-xl font-bold mb-2">予兆の感知とメニュー開発</h3>
+                <p class="text-sm text-[#6B5D4E] mb-4">イベントの3週間前。近隣の検索キーワードが動き始めた段階で、歩き疲れた後に適した「涼しい店内の限定スイーツ」や「持ち帰り専用セット」を企画します。</p>
+                <div class="text-center text-4xl">&#127848;</div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-[#E0CBA8] hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-[#D97757] text-white flex items-center justify-center text-2xl mb-4 font-bold">2</div>
+                <h3 class="text-xl font-bold mb-2">オンライン情報の最適化</h3>
+                <p class="text-sm text-[#6B5D4E] mb-4">イベント1〜2週間前。「失敗したくない」消費者のため、Googleマップの情報を更新。ベビーカーの入店可否や、テイクアウトの賞味期限など具体的な疑問に答える形に整えます。</p>
+                <div class="text-center text-4xl">&#128241;</div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-[#E0CBA8] hover:shadow-md transition-shadow">
+                <div class="w-12 h-12 rounded-full bg-[#4A4036] text-white flex items-center justify-center text-2xl mb-4 font-bold">3</div>
+                <h3 class="text-xl font-bold mb-2">店頭での「確実な満足」提示</h3>
+                <p class="text-sm text-[#6B5D4E] mb-4">イベント当日〜直前。店先の看板の滞在時間が長くなるため、限定メニューの写真と直近のポジティブなレビューを掲示し、迷っている顧客の背中を押します。</p>
+                <div class="text-center text-4xl">&#128106;</div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+const appState = {
+    currentTab: 'macro',
+    budgetShowingLastYear: false,
+    selectedMoment: 'sakura'
+};
+
+const chartColors = {
+    orange: '#D97757',
+    blueMuted: '#7895A2',
+    beigeDark: '#E0CBA8',
+    brownDark: '#4A4036',
+    grayLight: '#E5E7EB'
+};
+
+function processLabels(labelsArray) {
+    const wrapped = [];
+    for (let i = 0; i < labelsArray.length; i++) {
+        let label = labelsArray[i];
+        if (label.length <= 16) {
+            wrapped.push(label);
+            continue;
+        }
+        let words = label.split(' ');
+        let lines = [];
+        let currentLine = '';
+        for (let j = 0; j < words.length; j++) {
+            if ((currentLine + words[j]).length > 16) {
+                if (currentLine.trim() !== '') lines.push(currentLine.trim());
+                currentLine = words[j] + ' ';
+            } else {
+                currentLine += words[j] + ' ';
+            }
+        }
+        if (currentLine.trim() !== '') lines.push(currentLine.trim());
+        wrapped.push(lines);
+    }
+    return wrapped;
+}
+
+const tooltipConfig = {
+    tooltip: {
+        callbacks: {
+            title: function(tooltipItems) {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) {
+                    return label.join(' ');
+                } else {
+                    return label;
+                }
+            }
+        }
+    }
+};
+
+const budgetRawLabels = ['Local Food and Beverage Experience', 'Takeout & Specialty Souvenirs', 'Transportation and Parking Fees', 'Long-distance Travel & Hotels'];
+const budgetDataCurrent = [45, 30, 15, 10];
+const budgetDataLastYear = [25, 20, 20, 35];
+
+let budgetChartInstance = null;
+
+function initBudgetChart() {
+    const ctx = document.getElementById('budgetChart').getContext('2d');
+    budgetChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: processLabels(budgetRawLabels),
+            datasets: [{
+                label: '今年 (Current Consumer Shift)',
+                backgroundColor: chartColors.orange,
+                data: budgetDataCurrent,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: Object.assign({}, tooltipConfig, {
+                legend: { position: 'top' }
+            }),
+            scales: {
+                y: { beginAtZero: true, max: 60, title: { display: true, text: '予算配分 (%)' } }
+            }
+        }
+    });
+}
+
+document.getElementById('toggle-budget-btn').addEventListener('click', function() {
+    if (!budgetChartInstance) return;
+    
+    appState.budgetShowingLastYear = !appState.budgetShowingLastYear;
+    
+    if (appState.budgetShowingLastYear) {
+        budgetChartInstance.data.datasets = [
+            {
+                label: '今年 (Current Consumer Shift)',
+                backgroundColor: chartColors.orange,
+                data: budgetDataCurrent,
+                borderRadius: 4
+            },
+            {
+                label: '昨年 (Previous Baseline)',
+                backgroundColor: chartColors.grayLight,
+                data: budgetDataLastYear,
+                borderRadius: 4
+            }
+        ];
+        this.textContent = '今年のデータのみ表示';
+        this.classList.remove('bg-[#7895A2]', 'hover:bg-[#5b7c8d]');
+        this.classList.add('bg-[#4A4036]', 'hover:bg-[#332c25]');
+    } else {
+        budgetChartInstance.data.datasets = [
+            {
+                label: '今年 (Current Consumer Shift)',
+                backgroundColor: chartColors.orange,
+                data: budgetDataCurrent,
+                borderRadius: 4
+            }
+        ];
+        this.textContent = '昨年のデータと比較する';
+        this.classList.remove('bg-[#4A4036]', 'hover:bg-[#332c25]');
+        this.classList.add('bg-[#7895A2]', 'hover:bg-[#5b7c8d]');
+    }
+    budgetChartInstance.update();
+});
+
+const momentData = {
+    sakura: {
+        title: '市役所さくら通り周辺の検索トレンド',
+        desc: 'イベント当日の約3週間前から「場所・駐車場」の検索が始まり、直前には「周辺のランチ・カフェ・持ち帰り」など、具体的な消費行動を伴う検索へと質が変化します。',
+        location: [10, 20, 50, 80, 100],
+        takeout: [5, 10, 30, 60, 95]
+    },
+    kite: {
+        title: '相模川大凧まつり周辺の検索トレンド',
+        desc: 'GWという大型連休の特性上、早めの時期からアクセス関連の検索が立ち上がります。直前には近隣の休憩場所や、家族向けのテイクアウト需要が急増します。',
+        location: [5, 15, 40, 85, 100],
+        takeout: [5, 10, 20, 50, 90]
+    },
+    rose: {
+        title: '相模原北公園（バラ）周辺の検索トレンド',
+        desc: '比較的穏やかな立ち上がりですが、開花状況のニュースに連動して検索が跳ねます。写真映えを意識したカフェや、少し贅沢なスイーツの検索が連動しやすい傾向です。',
+        location: [5, 10, 25, 60, 80],
+        takeout: [5, 15, 35, 75, 100]
+    },
+    hydrangea: {
+        title: '相模原のアジサイ名所周辺の検索トレンド',
+        desc: '梅雨時期のため、天候を見ながらの直前検索が特徴です。「雨でも入れるカフェ」や「車で寄りやすい店舗」の検索ボリュームが局所的に高まります。',
+        location: [10, 15, 30, 70, 90],
+        takeout: [5, 5, 15, 45, 85]
+    },
+    firework: {
+        title: '納涼花火大会周辺の検索トレンド',
+        desc: '年間最大級のモーメント。1ヶ月以上前から場所取りや交通規制の検索が始まり、当日週は「オードブル・テイクアウト・冷たい飲み物」の検索が爆発的に伸びます。',
+        location: [20, 40, 65, 90, 100],
+        takeout: [5, 15, 30, 80, 100]
+    }
+};
+
+const trendTimeLabels = ['4 Weeks Before', '3 Weeks Before', '2 Weeks Before', '1 Week Before', 'Event Week'];
+let trendChartInstance = null;
+
+function initTrendChart() {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: processLabels(trendTimeLabels),
+            datasets: [
+                {
+                    label: 'Location & Access Search Index',
+                    borderColor: chartColors.blueMuted,
+                    backgroundColor: 'rgba(120, 149, 162, 0.1)',
+                    data: momentData.sakura.location,
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Cafe & Takeout Search Index',
+                    borderColor: chartColors.orange,
+                    backgroundColor: 'rgba(217, 119, 87, 0.1)',
+                    data: momentData.sakura.takeout,
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: Object.assign({}, tooltipConfig, {
+                legend: { position: 'bottom' }
+            }),
+            scales: {
+                y: { beginAtZero: true, max: 110, title: { display: true, text: '相対的検索ボリューム' } }
+            }
+        }
+    });
+}
+
+window.selectMoment = function(momentId) {
+    if (appState.selectedMoment === momentId) return;
+    
+    document.querySelectorAll('.moment-btn').forEach(btn => {
+        btn.classList.remove('moment-active', 'bg-[#D97757]', 'text-white');
+        btn.classList.add('bg-white', 'text-[#4A4036]');
+    });
+    
+    const activeBtn = document.getElementById('btn-' + momentId);
+    activeBtn.classList.remove('bg-white', 'text-[#4A4036]');
+    activeBtn.classList.add('moment-active', 'bg-[#D97757]', 'text-white');
+    
+    appState.selectedMoment = momentId;
+    const data = momentData[momentId];
+    
+    document.getElementById('trend-title').textContent = data.title;
+    document.getElementById('trend-desc').textContent = data.desc;
+    
+    trendChartInstance.data.datasets[0].data = data.location;
+    trendChartInstance.data.datasets[1].data = data.takeout;
+    trendChartInstance.update();
+};
+
+window.switchTab = function(tabId) {
+    if (appState.currentTab === tabId) return;
+    
+    document.querySelectorAll('[id^="tab-btn-"]').forEach(btn => {
+        btn.classList.remove('tab-active');
+    });
+    document.getElementById('tab-btn-' + tabId).classList.add('tab-active');
+    
+    document.querySelectorAll('section[id^="section-"]').forEach(sec => {
+        sec.classList.add('hidden-section');
+    });
+    document.getElementById('section-' + tabId).classList.remove('hidden-section');
+    
+    appState.currentTab = tabId;
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    initBudgetChart();
+    initTrendChart();
+});
+</script>
+</body>
+</html>
